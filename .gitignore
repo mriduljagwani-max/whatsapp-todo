@@ -1,0 +1,10 @@
+node_modules/
+auth/
+data/
+.env
+TODOS.md
+
+# OS / logs
+.DS_Store
+Thumbs.db
+*.log

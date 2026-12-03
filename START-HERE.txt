@@ -1,0 +1,66 @@
+WHATSAPP TODO - QUICK START (Windows, no coding needed, free)
+==============================================================
+
+BEFORE YOU START
+- Node.js installed (you've done this)
+- A Google account (for the free Gemini AI key)
+
+STEP 1  Double-click  1-Setup.bat
+        - Installs everything (a minute or two)
+        - Opens Google AI Studio in your browser: sign in, click "Create API key", copy it
+        - Opens your settings in Notepad: paste the key after  GEMINI_API_KEY=
+          check MY_NAME and WATCH_CONTACTS, then save (Ctrl+S) and close Notepad
+        - Runs a quick test. You should see "AI is working".
+
+STEP 2  Double-click  2-Check-Contacts.bat
+        Scan the QR code with your phone:
+        WhatsApp -> Settings (or the 3 dots) -> Linked devices -> Link a device
+        After ~30 seconds it lists which saved contacts match. Nothing is saved or sent yet.
+        Close the window when you're done looking.
+
+STEP 3  Double-click  3-Start.bat
+        This is the real thing. Keep the window open (minimise it).
+        New todos appear in that window and in TODOS.md in this folder.
+
+CATCH UP ON THE LAST 7 DAYS (optional, any time)
+- Close any other WhatsApp Todo window first, then double-click  4-Catch-Up.bat
+- Press 1 for Quick (re-checks messages already saved on this laptop, no QR code)
+- Press 2 for Full (re-links WhatsApp with a QR code and fetches history from your phone)
+  Use Full the first time, or after the laptop was off for several days.
+- To look back further, add a line  CATCH_UP_DAYS=14  to .env
+
+DASHBOARD
+- Double-click  Open-Dashboard.bat  (or open http://127.0.0.1:4321 while WhatsApp Todo is running)
+- Tasks: every task with who asked, where, when, deadline, remarks and the original message.
+  Tick to finish, "Not a task" to remove, "Add note" for your own notes, "Download for Excel" to export.
+- Deals: one page per group/chat/meeting with its open tasks, full history and your notes.
+- People: what each person has asked you for, across all chats, plus your notes on them.
+- "Add tasks from meeting notes": paste a Zoom AI summary and your action items are added.
+- It only works on this laptop; nobody else can open it.
+
+TIPS
+- Your promises are caught in ANY chat, not just work contacts ("let me check", "dekhta hu").
+  Only your own promise-like messages from those chats go to the AI. To turn this off, add
+  CATCH_PROMISES_EVERYWHERE=no  to .env. Chats in IGNORE_CHATS are always skipped.
+- Tasks update themselves from the chat: "can we do Monday instead" moves the deadline, "also add the comps"
+  adds a remark, "Neha will handle this" removes it. Each change shows on the task in the dashboard.
+- Messages that arrive while the laptop is off are picked up when it comes back on (up to 3 days).
+- Your own promises count: "will do", "I'll send it by EOD", "haan bhej dunga" all become tasks.
+- Reply to the message you're accepting (swipe right on it) so the task is written in full.
+- Your "Message yourself" chat is always watched: jot a note there and it becomes a task.
+
+EVERY DAY
+- Double-click  Show-Todos.bat  to see your list and tick things off.
+- Your laptop must be on and awake for it to catch messages.
+
+START AUTOMATICALLY WHEN WINDOWS STARTS (recommended)
+- Double-click  Enable-Autostart.bat  once. It then starts by itself, minimised, whenever you sign in.
+- To turn it off: Disable-Autostart.bat
+
+TO CHANGE SETTINGS
+- Open the file named  .env  in this folder with Notepad, edit, save, then restart 3-Start.bat
+
+TO STOP / UNLINK
+- Close the 3-Start window to stop.
+- To fully unlink: on your phone go to Linked devices and log out the "Desktop" device,
+  and delete the "auth" folder here.

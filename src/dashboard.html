@@ -1,0 +1,845 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WhatsApp Todos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@1,6..72,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --page: #EDF0F2;
+  --surface: #FFFFFF;
+  --ink: #18202E;
+  --ink-2: #4A5566;
+  --ink-3: #7A8494;
+  --rule: #D5DAE0;
+  --accent: #1F6F5C;
+  --accent-soft: #E3F0EC;
+  --overdue: #A3233A;
+  --overdue-soft: #F8E7EA;
+  --today: #8F5200;
+  --today-soft: #FBEFDC;
+  --quote-bar: #B9C2CD;
+  --sans: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --serif: "Newsreader", Georgia, "Times New Roman", serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #12171F;
+    --surface: #1A212C;
+    --ink: #E6EAF0;
+    --ink-2: #AEB7C4;
+    --ink-3: #808B9B;
+    --rule: #2C3542;
+    --accent: #5FBFA5;
+    --accent-soft: #183129;
+    --overdue: #F07A8C;
+    --overdue-soft: #3A1C23;
+    --today: #F0B44C;
+    --today-soft: #352914;
+    --quote-bar: #3D4757;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font: 15px/1.5 var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+.wrap { max-width: 1180px; margin: 0 auto; padding: 40px 24px 80px; }
+
+/* Summary sentence: the page's headline is the state of your work */
+.summary h1 {
+  font-size: clamp(26px, 3.4vw, 38px);
+  line-height: 1.15;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  margin: 0 0 8px;
+  max-width: 28ch;
+}
+.summary p { margin: 0; color: var(--ink-3); font-size: 13px; }
+
+/* Controls */
+.controls {
+  display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+  margin: 28px 0 8px;
+}
+.controls input[type=search], .controls select {
+  font: inherit; color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  padding: 8px 12px;
+  min-height: 38px;
+}
+.controls input[type=search] { flex: 1 1 240px; }
+.controls select { flex: 0 1 190px; }
+.seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; background: var(--surface); }
+.seg button {
+  font: inherit; font-size: 14px; color: var(--ink-2);
+  background: none; border: 0; padding: 8px 14px; cursor: pointer; min-height: 38px;
+}
+.seg button + button { border-left: 1px solid var(--rule); }
+.seg button[aria-pressed=true] { background: var(--ink); color: var(--surface); }
+.chk { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; color: var(--ink-2); cursor: pointer; }
+.export {
+  margin-left: auto;
+  font: inherit; font-size: 14px; color: var(--accent);
+  background: none; border: 1px solid var(--accent); border-radius: 8px;
+  padding: 8px 14px; cursor: pointer; min-height: 38px;
+}
+.export:hover { background: var(--accent-soft); }
+
+/* Groups */
+.group { margin-top: 32px; }
+.group h2 {
+  font-size: 15px; font-weight: 600; margin: 0 0 10px;
+  display: flex; gap: 8px; align-items: baseline;
+}
+.group h2 .n { color: var(--ink-3); font-weight: 500; }
+.group.overdue h2 { color: var(--overdue); }
+.group.today h2 { color: var(--today); }
+
+table { width: 100%; table-layout: fixed; border-collapse: collapse; background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; }
+thead th {
+  text-align: left; font-size: 12px; font-weight: 600; color: var(--ink-3);
+  padding: 10px 14px; border-bottom: 1px solid var(--rule);
+}
+tbody td { padding: 14px; vertical-align: top; border-bottom: 1px solid var(--rule); }
+tbody tr:last-child td { border-bottom: 0; }
+tbody tr.done-row .task-text { text-decoration: line-through; color: var(--ink-3); }
+col.c-check { width: 52px; }
+col.c-from { width: 15%; }
+col.c-where { width: 16%; }
+col.c-when { width: 12%; }
+col.c-due { width: 13%; }
+col.c-act { width: 104px; }
+
+.check {
+  width: 24px; height: 24px; border-radius: 50%;
+  border: 2px solid var(--ink-3); background: none; cursor: pointer; padding: 0;
+  display: grid; place-items: center; color: transparent;
+}
+.check:hover { border-color: var(--accent); color: var(--accent); }
+.check[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+.check svg { width: 14px; height: 14px; }
+
+.task-text { font-weight: 600; font-size: 15.5px; line-height: 1.4; }
+.hi { color: var(--overdue); font-weight: 700; margin-right: 4px; }
+.remarks { margin-top: 4px; color: var(--ink-2); font-size: 14px; }
+.changes { list-style: none; margin: 8px 0 0; padding: 0; font-size: 13px; color: var(--ink-3); }
+.changes li { padding-left: 14px; position: relative; }
+.changes li::before { content: ""; position: absolute; left: 3px; top: .62em; width: 5px; height: 5px; border-radius: 50%; background: var(--quote-bar); }
+.changes strong { font-weight: 600; color: var(--ink-2); }
+.reason { display: inline-block; margin-top: 6px; font-size: 13px; color: var(--ink-2); background: var(--page); border: 1px solid var(--rule); border-radius: 6px; padding: 1px 8px; }
+.remarks b { font-weight: 600; color: var(--ink); }
+blockquote {
+  margin: 8px 0 0; padding: 2px 0 2px 12px;
+  border-left: 3px solid var(--quote-bar);
+  font-family: var(--serif); font-style: italic; font-size: 16px; line-height: 1.45;
+  color: var(--ink-2); max-width: 72ch;
+}
+.who { font-weight: 500; }
+td { overflow-wrap: anywhere; }
+.where { color: var(--ink); }
+.c-where small, .when small { display: block; color: var(--ink-3); font-size: 12.5px; margin-top: 2px; }
+.when { color: var(--ink-2); font-size: 14px; }
+.due { font-size: 14px; font-weight: 500; }
+.due.is-overdue { color: var(--overdue); }
+.due.is-today { color: var(--today); }
+.due.none { color: var(--ink-3); font-weight: 400; }
+.dismiss {
+  font: inherit; font-size: 13px; color: var(--ink-3); white-space: nowrap;
+  background: none; border: 0; cursor: pointer; padding: 2px 0;
+}
+.dismiss:hover { color: var(--overdue); text-decoration: underline; }
+
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.empty {
+  margin-top: 40px; padding: 40px 24px; text-align: center;
+  background: var(--surface); border: 1px dashed var(--rule); border-radius: 10px; color: var(--ink-2);
+}
+.empty strong { display: block; color: var(--ink); font-size: 17px; margin-bottom: 4px; }
+.error { margin-top: 24px; padding: 14px 16px; border-radius: 10px; background: var(--overdue-soft); color: var(--overdue); }
+
+.toast {
+  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px);
+  background: var(--ink); color: var(--surface); padding: 10px 16px; border-radius: 8px;
+  font-size: 14px; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s;
+  display: flex; gap: 14px; align-items: center;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); pointer-events: auto; }
+.toast button { font: inherit; color: var(--accent-soft); background: none; border: 0; text-decoration: underline; cursor: pointer; }
+@media (prefers-color-scheme: dark) { .toast button { color: var(--accent); } }
+@media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+
+/* Narrow screens: rows become stacked entries */
+@media (max-width: 780px) {
+  .wrap { padding: 24px 16px 64px; }
+  .export { margin-left: 0; }
+  table, thead, tbody, tr, td { display: block; }
+  thead, colgroup { display: none; }
+  tbody tr { display: grid; grid-template-columns: 40px 1fr; padding: 12px 14px; border-bottom: 1px solid var(--rule); }
+  tbody tr:last-child { border-bottom: 0; }
+  tbody td { border: 0; padding: 2px 0; grid-column: 2; }
+  tbody td.c-check { grid-column: 1; grid-row: 1 / span 6; padding-top: 2px; }
+  .c-where small, .when small { display: inline; margin-left: 6px; }
+  td.c-act { text-align: left; }
+  td[data-label]::before { content: attr(data-label) ": "; color: var(--ink-3); font-size: 13px; }
+}
+
+/* ── Navigation ── */
+.topbar { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between; margin-top: 24px; border-bottom: 1px solid var(--rule); }
+.tabs { display: flex; gap: 4px; }
+.tabs a {
+  color: var(--ink-2); text-decoration: none; font-weight: 500; font-size: 15px;
+  padding: 10px 14px; border-bottom: 2px solid transparent; margin-bottom: -1px;
+}
+.tabs a[aria-current=page] { color: var(--ink); border-bottom-color: var(--ink); }
+.tabs a:hover { color: var(--ink); }
+.primary {
+  font: inherit; font-size: 14px; font-weight: 600; color: var(--surface); background: var(--accent);
+  border: 0; border-radius: 8px; padding: 9px 16px; cursor: pointer; min-height: 38px; margin-bottom: 8px;
+}
+.primary:hover { filter: brightness(1.08); }
+.primary[disabled] { opacity: .6; cursor: progress; }
+.ghost { font: inherit; font-size: 14px; color: var(--ink-2); background: none; border: 1px solid var(--rule); border-radius: 8px; padding: 8px 14px; cursor: pointer; }
+
+/* ── Lists of deals / people ── */
+table.index tbody tr { cursor: pointer; }
+table.index tbody tr:hover td { background: var(--page); }
+table.index td { vertical-align: middle; }
+.index .name { font-weight: 600; }
+.index .name small { display: block; font-weight: 400; color: var(--ink-3); font-size: 12.5px; }
+.index .num { font-variant-numeric: tabular-nums; }
+.index .num.warn { color: var(--overdue); font-weight: 600; }
+.index .snip { color: var(--ink-2); font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.index a.rowlink { color: inherit; text-decoration: none; }
+
+/* ── Detail page (one deal / one person) ── */
+.back { display: inline-block; margin-top: 24px; color: var(--ink-2); text-decoration: none; font-size: 14px; }
+.back:hover { color: var(--ink); text-decoration: underline; }
+.detail-head h2 { font-size: 26px; letter-spacing: -0.01em; margin: 8px 0 2px; }
+.detail-head p { margin: 0; color: var(--ink-3); font-size: 14px; }
+.detail-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 28px; align-items: start; margin-top: 8px; }
+.panel { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 16px; }
+.panel h3 { font-size: 15px; margin: 0 0 10px; }
+.notes-area {
+  width: 100%; min-height: 160px; resize: vertical; font: 15px/1.55 var(--sans); color: var(--ink);
+  background: var(--page); border: 1px solid var(--rule); border-radius: 8px; padding: 10px 12px;
+}
+.saved { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; min-height: 1.2em; }
+.timeline { list-style: none; margin: 0; padding: 0; }
+.timeline li { display: grid; grid-template-columns: 132px 1fr; gap: 10px; padding: 8px 0; border-top: 1px solid var(--rule); font-size: 14px; }
+.timeline li:first-child { border-top: 0; }
+.timeline time { color: var(--ink-3); font-size: 12.5px; padding-top: 1px; }
+.timeline .ev-done { color: var(--accent); }
+.timeline .ev-change { color: var(--today); }
+.timeline .ev-removed { color: var(--ink-3); }
+.timeline small { display: block; color: var(--ink-3); font-size: 12.5px; }
+
+/* ── Your note on a task ── */
+.mynote { margin-top: 8px; padding: 8px 10px; background: var(--accent-soft); border-radius: 8px; font-size: 14px; white-space: pre-wrap; }
+.mynote b { font-weight: 600; }
+.note-edit textarea { width: 100%; min-height: 70px; margin-top: 8px; font: 14px/1.5 var(--sans); color: var(--ink); background: var(--page); border: 1px solid var(--rule); border-radius: 8px; padding: 8px 10px; }
+.note-edit .row-btns { display: flex; gap: 8px; margin-top: 6px; }
+.note-edit .row-btns button { font: inherit; font-size: 13px; border-radius: 6px; padding: 5px 12px; cursor: pointer; }
+.acts { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+
+/* ── Meeting notes dialog ── */
+dialog { border: 1px solid var(--rule); border-radius: 12px; padding: 0; width: min(680px, calc(100vw - 32px)); background: var(--surface); color: var(--ink); }
+dialog::backdrop { background: rgba(20, 26, 36, .45); }
+dialog form { padding: 22px; display: grid; gap: 12px; }
+dialog h2 { margin: 0; font-size: 20px; }
+dialog p.help { margin: 0; color: var(--ink-2); font-size: 14px; }
+dialog label { font-size: 13px; font-weight: 600; color: var(--ink-2); display: grid; gap: 4px; }
+dialog input, dialog textarea { font: 15px/1.5 var(--sans); color: var(--ink); background: var(--page); border: 1px solid var(--rule); border-radius: 8px; padding: 8px 10px; }
+dialog textarea { min-height: 220px; resize: vertical; }
+dialog .two { display: grid; grid-template-columns: 1fr 170px; gap: 12px; }
+dialog .actions { display: flex; gap: 10px; justify-content: flex-end; align-items: center; }
+dialog .result { font-size: 14px; color: var(--ink-2); margin-right: auto; }
+dialog .result.err { color: var(--overdue); }
+
+@media (max-width: 900px) {
+  .detail-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 780px) {
+  .acts { flex-direction: row; justify-content: flex-start; gap: 14px; }
+  table.index tbody tr { grid-template-columns: 1fr; }
+  table.index td { grid-column: 1 !important; }
+  dialog .two { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="summary">
+    <h1 id="headline">Loading your todos…</h1>
+    <p id="updated"></p>
+  </header>
+
+  <div class="topbar">
+    <nav class="tabs" aria-label="Views">
+      <a href="#tasks" data-tab="tasks">Tasks</a>
+      <a href="#deals" data-tab="deals">Deals</a>
+      <a href="#people" data-tab="people">People</a>
+    </nav>
+    <button class="primary" id="openMeeting">Add tasks from meeting notes</button>
+  </div>
+
+  <section id="view-tasks">
+    <div class="controls" role="search">
+      <input type="search" id="q" placeholder="Search tasks, people, chats…" aria-label="Search">
+      <select id="person" aria-label="Filter by person"><option value="">Everyone</option></select>
+      <select id="chat" aria-label="Filter by chat"><option value="">All chats</option></select>
+      <div class="seg" role="group" aria-label="Show">
+        <button data-status="open" aria-pressed="true">Open</button>
+        <button data-status="done" aria-pressed="false">Done</button>
+        <button data-status="dismissed" aria-pressed="false">Removed</button>
+      </div>
+      <label class="chk"><input type="checkbox" id="hiOnly"> High priority only</label>
+      <button class="export" id="export">Download for Excel</button>
+    </div>
+    <div id="list"></div>
+  </section>
+
+  <section id="view-other" hidden></section>
+</main>
+
+<dialog id="meeting">
+  <form method="dialog" id="meetingForm">
+    <h2>Add tasks from meeting notes</h2>
+    <p class="help">Paste a Zoom AI summary (or any meeting notes). Your action items are added to the list, without duplicates.</p>
+    <div class="two">
+      <label>Meeting name <input id="mTitle" placeholder="e.g. Project Alpha IC call" autocomplete="off"></label>
+      <label>Date <input id="mDate" type="date"></label>
+    </div>
+    <label>Notes <textarea id="mText" placeholder="Paste the summary here, including the Next steps section"></textarea></label>
+    <div class="actions">
+      <span class="result" id="mResult" role="status" aria-live="polite"></span>
+      <button type="button" class="ghost" id="mCancel">Close</button>
+      <button type="button" class="primary" id="mSubmit">Find my tasks</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button id="undo">Undo</button></div>
+
+<script>
+const state = { todos: [], notes: { deals: {}, people: {} }, chats: {}, status: 'open', q: '', person: '', chat: '', hiOnly: false, myName: '', editingNote: null }
+const $ = (s) => document.querySelector(s)
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+const post = (url, body) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Dashboard': '1' }, body: JSON.stringify(body) })
+
+// ── Dates ────────────────────────────────────────────
+const DAY = 86400000
+const startOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate())
+function parseDue(s) {
+  if (!s) return null
+  const m = String(s).match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{1,2}):(\d{2}))?/)
+  if (!m) return null
+  const hasTime = m[4] != null
+  const d = new Date(+m[1], +m[2] - 1, +m[3], hasTime ? +m[4] : 23, hasTime ? +m[5] : 59)
+  return { date: d, hasTime }
+}
+const timeFmt = (d) => d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }).toLowerCase()
+const dateFmt = (d) => d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })
+
+function bucketOf(t, now) {
+  const due = parseDue(t.due)
+  if (!due) return 'none'
+  const today = startOfDay(now)
+  const dueDay = startOfDay(due.date)
+  const diff = Math.round((dueDay - today) / DAY)
+  if (due.date < now && diff <= 0) return diff < 0 || due.hasTime ? 'overdue' : 'today'
+  if (diff === 0) return 'today'
+  if (diff === 1) return 'tomorrow'
+  if (diff <= 7) return 'week'
+  return 'later'
+}
+const BUCKETS = [
+  ['overdue', 'Overdue'], ['today', 'Due today'], ['tomorrow', 'Due tomorrow'],
+  ['week', 'Due in the next 7 days'], ['later', 'Due later'], ['none', 'No deadline'],
+]
+
+function dueLabel(t, now) {
+  const due = parseDue(t.due)
+  if (!due) return { text: 'No deadline', cls: 'none' }
+  const b = bucketOf(t, now)
+  const time = due.hasTime ? timeFmt(due.date) : ''
+  if (b === 'overdue') {
+    const days = Math.floor((startOfDay(now) - startOfDay(due.date)) / DAY)
+    const ago = days >= 1 ? `${days} day${days > 1 ? 's' : ''} late` : `since ${time}`
+    return { text: `${dateFmt(due.date)}, ${ago}`, cls: 'is-overdue' }
+  }
+  if (b === 'today') return { text: time ? `Today, ${time}` : 'Today', cls: 'is-today' }
+  if (b === 'tomorrow') return { text: time ? `Tomorrow, ${time}` : 'Tomorrow', cls: '' }
+  return { text: dateFmt(due.date) + (time ? `, ${time}` : ''), cls: '' }
+}
+
+function receivedLabel(iso, now) {
+  if (!iso) return { main: '—', sub: '' }
+  const d = new Date(iso)
+  const mins = Math.round((now - d) / 60000)
+  const sub = mins < 60 ? `${Math.max(mins, 1)} min ago` : mins < 60 * 24 ? `${Math.round(mins / 60)} h ago` : ''
+  const sameDay = startOfDay(d).getTime() === startOfDay(now).getTime()
+  return { main: sameDay ? `Today, ${timeFmt(d)}` : `${d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}, ${timeFmt(d)}`, sub }
+}
+
+// Older todos (from before this dashboard) don't have every field; fill sensible fallbacks.
+const fromOf = (t) => t.sentBy || t.requestedBy || '—'
+// The other person on a task: who asked (for your promises, who you promised it to)
+const personOf = (t) => (t.sentBy === 'You' ? t.requestedBy : t.sentBy || t.requestedBy) || null
+const dealKey = (t) => t.chatId || `name:${t.chatName || 'Unknown'}`
+function kindOf(t, chats) {
+  if (String(t.chatId || '').startsWith('meeting:')) return 'Meeting notes'
+  const c = chats[t.chatId]
+  if (c?.isSelf) return 'Notes to self'
+  return (c ? c.isGroup : t.isGroup) ? 'Group' : 'Direct message'
+}
+const sentAtOf = (t) => t.sentAt || t.createdAt
+
+// ── Filtering ────────────────────────────────────────
+function visible() {
+  const q = state.q.trim().toLowerCase()
+  return state.todos.filter((t) => {
+    if ((t.status || 'open') !== state.status) return false
+    if (state.person && fromOf(t) !== state.person) return false
+    if (state.chat && t.chatName !== state.chat) return false
+    if (state.hiOnly && t.priority !== 'high') return false
+    if (q) {
+      const hay = [t.task, t.remarks, t.evidence, fromOf(t), t.chatName, t.requestedBy, t.closedReason].join(' ').toLowerCase()
+      if (!hay.includes(q)) return false
+    }
+    return true
+  })
+}
+
+function fillSelect(sel, values, current, allLabel) {
+  const opts = [`<option value="">${allLabel}</option>`].concat(
+    values.map((v) => `<option value="${esc(v)}"${v === current ? ' selected' : ''}>${esc(v)}</option>`),
+  )
+  sel.innerHTML = opts.join('')
+}
+
+// ── Rendering ────────────────────────────────────────
+// What the conversation changed on this task, newest last: "Deadline moved Mon 16 Nov → Wed 18 Nov by Karan, 13 Nov"
+function dueText(s) {
+  const d = parseDue(s)
+  if (!d) return s || 'none'
+  return dateFmt(d.date) + (d.hasTime ? `, ${timeFmt(d.date)}` : '')
+}
+function changesList(t) {
+  const h = (t.history || []).filter((e) => e.action !== 'done')
+  if (!h.length) return ''
+  const when = (iso) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
+  const items = h.map((e) => {
+    const by = e.by ? ` by ${esc(e.by)}` : ''
+    if (e.action === 'reschedule') return `<li><strong>Deadline moved</strong> ${esc(dueText(e.from))} → ${esc(dueText(e.to))}${by}, ${when(e.at)}</li>`
+    if (e.action === 'add_detail') return `<li><strong>Detail added</strong>${by}, ${when(e.at)}: ${esc(e.detail || '')}</li>`
+    if (e.action === 'handed_off') return `<li><strong>Handed off</strong> to ${esc(e.detail || 'someone else')}${by}, ${when(e.at)}</li>`
+    if (e.action === 'cancelled') return `<li><strong>Cancelled</strong>${by}, ${when(e.at)}${e.detail ? `: ${esc(e.detail)}` : ''}</li>`
+    return ''
+  })
+  return `<ul class="changes">${items.join('')}</ul>`
+}
+
+const CHECK = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>'
+
+function row(t, now) {
+  const due = dueLabel(t, now)
+  const rec = receivedLabel(sentAtOf(t), now)
+  const done = t.status === 'done'
+  const isMine = fromOf(t) === 'You'
+  const whereSub = t.isGroup === true ? 'Group' : t.isGroup === false ? 'Direct message' : ''
+  return `<tr class="${done ? 'done-row' : ''}" data-id="${esc(t.id)}">
+    <td class="c-check"><button class="check" data-act="${done ? 'open' : 'done'}" aria-pressed="${done}" aria-label="${done ? 'Mark as not done' : 'Mark as done'}: ${esc(t.task)}" title="${done ? 'Mark as not done' : 'Mark as done'}">${CHECK}</button></td>
+    <td class="c-task">
+      <div class="task-text">${t.priority === 'high' ? '<span class="hi" title="High priority">!</span>' : ''}${esc(t.task)}</div>
+      ${t.remarks ? `<div class="remarks"><b>Remarks:</b> ${esc(t.remarks)}</div>` : ''}
+      ${t.status === 'dismissed' ? `<span class="reason">${esc(t.closedReason || 'Not a task')}</span>` : ''}
+      ${changesList(t)}
+      ${t.evidence ? `<blockquote>${esc(t.evidence)}</blockquote>` : ''}
+      ${noteBlock(t)}
+    </td>
+    <td class="c-from" data-label="From"><span class="who">${esc(isMine ? 'You promised' : fromOf(t))}</span></td>
+    <td class="c-where" data-label="Where"><span class="where">${esc(t.chatName || '—')}</span>${whereSub ? `<small>${whereSub}</small>` : ''}</td>
+    <td class="c-when" data-label="Received"><span class="when">${esc(rec.main)}${rec.sub ? `<small>${esc(rec.sub)}</small>` : ''}</span></td>
+    <td class="c-due" data-label="Deadline"><span class="due ${due.cls}">${esc(due.text)}</span></td>
+    <td class="c-act"><div class="acts">${t.status === 'dismissed'
+      ? '<button class="dismiss" data-act="open">Restore</button>'
+      : done ? '' : '<button class="dismiss" data-act="dismissed" title="Remove this — it isn\'t really a task">Not a task</button>'}
+      <button class="dismiss" data-note="${esc(t.id)}">${t.note ? 'Edit note' : 'Add note'}</button></div></td>
+  </tr>`
+}
+
+function table(items, now) {
+  return `<table>
+    <colgroup><col class="c-check"><col><col class="c-from"><col class="c-where"><col class="c-when"><col class="c-due"><col class="c-act"></colgroup>
+    <thead><tr><th></th><th>Task</th><th>From</th><th>Where</th><th>Received</th><th>Deadline</th><th></th></tr></thead>
+    <tbody>${items.map((t) => row(t, now)).join('')}</tbody>
+  </table>`
+}
+
+function headline(now) {
+  const open = state.todos.filter((t) => (t.status || 'open') === 'open')
+  if (!open.length) return 'Nothing open. You’re all caught up.'
+  const over = open.filter((t) => bucketOf(t, now) === 'overdue').length
+  const today = open.filter((t) => bucketOf(t, now) === 'today').length
+  const parts = []
+  if (over) parts.push(`${over} overdue`)
+  if (today) parts.push(`${today} due today`)
+  const lead = `${open.length} open ${open.length === 1 ? 'task' : 'tasks'}`
+  return parts.length ? `${lead}, ${parts.join(' and ')}.` : `${lead}, nothing due today.`
+}
+
+
+// ── Your note on a task ──────────────────────────────
+function noteBlock(t) {
+  if (state.editingNote === t.id) {
+    return `<div class="note-edit"><textarea data-note-input="${esc(t.id)}" aria-label="Your note on this task">${esc(t.note || '')}</textarea>
+      <div class="row-btns"><button class="primary" data-note-save="${esc(t.id)}">Save note</button><button class="ghost" data-note-cancel>Cancel</button></div></div>`
+  }
+  return t.note ? `<div class="mynote"><b>My note:</b> ${esc(t.note)}</div>` : ''
+}
+
+// ── Timeline (deal and person pages) ─────────────────
+const shortDate = (iso) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
+function timelineOf(todos, { showWhere }) {
+  const ev = []
+  for (const t of todos) {
+    const where = showWhere && t.chatName ? `<small>in ${esc(t.chatName)}</small>` : ''
+    const who = personOf(t)
+    const start = sentAtOf(t)
+    if (start) ev.push({ at: start, html: t.sentBy === 'You'
+      ? `You promised${who ? ` ${esc(who)}` : ''}: <b>${esc(t.task)}</b>${where}`
+      : `${esc(who || 'Someone')} asked: <b>${esc(t.task)}</b>${where}` })
+    for (const h of t.history || []) {
+      if (h.action === 'done') continue
+      const by = h.by ? ` (${esc(h.by)})` : ''
+      const label = h.action === 'reschedule' ? `Deadline moved to ${esc(dueText(h.to))}`
+        : h.action === 'add_detail' ? `Detail added: ${esc(h.detail || '')}`
+        : h.action === 'handed_off' ? `Handed off to ${esc(h.detail || 'someone else')}`
+        : 'Cancelled'
+      ev.push({ at: h.at, html: `<span class="ev-change">${label}</span>${by} — ${esc(t.task)}` })
+    }
+    if (t.status === 'done' && t.doneAt) ev.push({ at: t.doneAt, html: `<span class="ev-done">Done</span> — ${esc(t.task)}` })
+    if (t.status === 'dismissed' && t.doneAt && !(t.history || []).some((h) => h.action === 'handed_off' || h.action === 'cancelled'))
+      ev.push({ at: t.doneAt, html: `<span class="ev-removed">Removed (${esc(t.closedReason || 'not a task')})</span> — ${esc(t.task)}` })
+  }
+  ev.sort((a, b) => new Date(b.at) - new Date(a.at))
+  if (!ev.length) return '<p class="saved">Nothing yet.</p>'
+  return `<ol class="timeline">${ev.slice(0, 150).map((e) => `<li><time datetime="${esc(e.at)}">${shortDate(e.at)}, ${timeFmt(new Date(e.at))}</time><div>${e.html}</div></li>`).join('')}</ol>`
+}
+
+function notesPanel(kind, key, label) {
+  const bucket = kind === 'person' ? state.notes.people : state.notes.deals
+  const n = bucket[key]
+  return `<div class="panel"><h3>${esc(label)}</h3>
+    <textarea class="notes-area" id="bigNote" data-kind="${kind}" data-key="${esc(key)}" placeholder="Call notes, context, things to remember…">${esc(n?.text || '')}</textarea>
+    <div class="saved" id="bigNoteSaved">${n?.updatedAt ? `Saved ${shortDate(n.updatedAt)}, ${timeFmt(new Date(n.updatedAt))}` : 'Saves automatically'}</div></div>`
+}
+
+// ── Views ────────────────────────────────────────────
+function route() {
+  const h = decodeURIComponent(location.hash.slice(1))
+  if (h.startsWith('deal/')) return { tab: 'deals', deal: h.slice(5) }
+  if (h.startsWith('person/')) return { tab: 'people', person: h.slice(7) }
+  if (h === 'deals' || h === 'people') return { tab: h }
+  return { tab: 'tasks' }
+}
+
+function renderTasks(now) {
+  const scope = state.todos.filter((t) => (t.status || 'open') === state.status)
+  fillSelect($('#person'), [...new Set(scope.map(fromOf))].sort(), state.person, 'Everyone')
+  fillSelect($('#chat'), [...new Set(scope.map((t) => t.chatName).filter(Boolean))].sort(), state.chat, 'All chats')
+
+  const items = visible()
+  const list = $('#list')
+  if (!items.length) {
+    const filtered = state.q || state.person || state.chat || state.hiOnly
+    list.innerHTML = filtered
+      ? `<div class="empty"><strong>No tasks match these filters.</strong>Clear the search or pick “Everyone” and “All chats”.</div>`
+      : state.status === 'open'
+        ? `<div class="empty"><strong>No open tasks.</strong>New ones appear here a couple of minutes after someone asks you for something on WhatsApp.</div>`
+        : `<div class="empty"><strong>Nothing here yet.</strong>Tasks you ${state.status === 'done' ? 'tick off' : 'mark as “Not a task”'} show up here.</div>`
+    return
+  }
+  if (state.status === 'open') {
+    const byBucket = {}
+    for (const t of items) (byBucket[bucketOf(t, now)] ||= []).push(t)
+    list.innerHTML = BUCKETS.filter(([k]) => byBucket[k]).map(([k, label]) => {
+      const arr = byBucket[k].sort((a, b) =>
+        (parseDue(a.due)?.date ?? Infinity) - (parseDue(b.due)?.date ?? Infinity) ||
+        (a.priority === 'high' ? -1 : 0) - (b.priority === 'high' ? -1 : 0) ||
+        new Date(sentAtOf(b)) - new Date(sentAtOf(a)))
+      return `<section class="group ${k}"><h2>${label} <span class="n">${arr.length}</span></h2>${table(arr, now)}</section>`
+    }).join('')
+  } else {
+    items.sort((a, b) => new Date(b.doneAt || 0) - new Date(a.doneAt || 0))
+    const label = state.status === 'done' ? 'Done' : 'Removed: not a task, cancelled or handed off'
+    list.innerHTML = `<section class="group"><h2>${label} <span class="n">${items.length}</span></h2>${table(items, now)}</section>`
+  }
+}
+
+function groupBy(todos, keyFn) {
+  const m = new Map()
+  for (const t of todos) {
+    const k = keyFn(t)
+    if (!k) continue
+    if (!m.has(k)) m.set(k, [])
+    m.get(k).push(t)
+  }
+  return m
+}
+const lastActivity = (arr) => arr.reduce((mx, t) => Math.max(mx, ...[sentAtOf(t), t.doneAt, ...(t.history || []).map((h) => h.at)].filter(Boolean).map((x) => +new Date(x))), 0)
+const counts = (arr, now) => ({
+  open: arr.filter((t) => t.status === 'open').length,
+  overdue: arr.filter((t) => t.status === 'open' && bucketOf(t, now) === 'overdue').length,
+  done: arr.filter((t) => t.status === 'done').length,
+})
+
+function indexTable(rows, firstCol, noteFor) {
+  return `<table class="index">
+    <colgroup><col><col style="width:10%"><col style="width:10%"><col style="width:10%"><col style="width:16%"><col style="width:28%"></colgroup>
+    <thead><tr><th>${firstCol}</th><th>Open</th><th>Overdue</th><th>Done</th><th>Last activity</th><th>Your note</th></tr></thead>
+    <tbody>${rows.map((r) => `<tr data-href="${esc(r.href)}">
+      <td class="name" data-label=""><a class="rowlink" href="${esc(r.href)}">${esc(r.name)}</a>${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</td>
+      <td class="num" data-label="Open">${r.c.open}</td>
+      <td class="num ${r.c.overdue ? 'warn' : ''}" data-label="Overdue">${r.c.overdue}</td>
+      <td class="num" data-label="Done">${r.c.done}</td>
+      <td data-label="Last activity">${r.last ? shortDate(new Date(r.last).toISOString()) : '—'}</td>
+      <td class="snip" data-label="Note">${esc(noteFor(r) || '')}</td></tr>`).join('')}</tbody></table>`
+}
+
+function renderDeals(now) {
+  const groups = groupBy(state.todos, dealKey)
+  const rows = [...groups.entries()].map(([key, arr]) => ({
+    key, href: `#deal/${encodeURIComponent(key)}`, name: arr[0].chatName || 'Unknown chat', sub: kindOf(arr[0], state.chats),
+    c: counts(arr, now), last: lastActivity(arr),
+  })).sort((a, b) => b.c.overdue - a.c.overdue || b.c.open - a.c.open || b.last - a.last)
+  return `<section class="group"><h2>Deals and chats <span class="n">${rows.length}</span></h2>
+    ${rows.length ? indexTable(rows, 'Deal / chat', (r) => state.notes.deals[r.key]?.text) : '<div class="empty"><strong>No deals yet.</strong>Chats appear here once they have a task.</div>'}</section>`
+}
+
+function renderPeople(now) {
+  const groups = groupBy(state.todos, personOf)
+  const rows = [...groups.entries()].map(([name, arr]) => ({
+    key: name, href: `#person/${encodeURIComponent(name)}`, name,
+    sub: [...new Set(arr.map((t) => t.chatName).filter(Boolean))].slice(0, 2).join(', '),
+    c: counts(arr, now), last: lastActivity(arr),
+  })).sort((a, b) => b.c.open - a.c.open || b.last - a.last)
+  return `<section class="group"><h2>People <span class="n">${rows.length}</span></h2>
+    ${rows.length ? indexTable(rows, 'Person', (r) => state.notes.people[r.key]?.text) : '<div class="empty"><strong>No people yet.</strong>Everyone who asks you for something shows up here.</div>'}</section>`
+}
+
+function renderDetail(kind, key, now) {
+  const arr = state.todos.filter((t) => (kind === 'deal' ? dealKey(t) === key : personOf(t) === key))
+  const name = kind === 'deal' ? arr[0]?.chatName || state.chats[key]?.name || 'Unknown chat' : key
+  const c = counts(arr, now)
+  const open = arr.filter((t) => t.status === 'open').sort((a, b) => (parseDue(a.due)?.date ?? Infinity) - (parseDue(b.due)?.date ?? Infinity))
+  const sub = kind === 'deal'
+    ? `${arr[0] ? kindOf(arr[0], state.chats) : ''} · ${c.open} open, ${c.done} done`
+    : `${c.open} open, ${c.done} done, across ${new Set(arr.map((t) => t.chatName)).size} chat(s)`
+  return `<a class="back" href="#${kind === 'deal' ? 'deals' : 'people'}">← All ${kind === 'deal' ? 'deals' : 'people'}</a>
+    <div class="detail-head"><h2>${esc(name)}</h2><p>${esc(sub)}${c.overdue ? `, <span style="color:var(--overdue)">${c.overdue} overdue</span>` : ''}</p></div>
+    <div class="detail-grid">
+      <div>
+        <section class="group"><h2>Open tasks <span class="n">${open.length}</span></h2>${open.length ? table(open, now) : '<div class="empty"><strong>Nothing open here.</strong></div>'}</section>
+        <section class="group"><h2>History</h2><div class="panel">${timelineOf(arr, { showWhere: kind === 'person' })}</div></section>
+      </div>
+      <aside class="group">${notesPanel(kind, key, kind === 'deal' ? 'Your notes on this deal' : `Your notes on ${name}`)}</aside>
+    </div>`
+}
+
+function render() {
+  const now = new Date()
+  $('#headline').textContent = headline(now)
+  $('#updated').textContent = `Updated ${timeFmt(now)}. Refreshes on its own every 15 seconds.`
+  const r = route()
+  document.querySelectorAll('.tabs a').forEach((a) => (a.dataset.tab === r.tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')))
+  $('#view-tasks').hidden = r.tab !== 'tasks'
+  $('#view-other').hidden = r.tab === 'tasks'
+  if (r.tab === 'tasks') return renderTasks(now)
+  $('#view-other').innerHTML = r.deal != null ? renderDetail('deal', r.deal, now)
+    : r.person != null ? renderDetail('person', r.person, now)
+    : r.tab === 'deals' ? renderDeals(now) : renderPeople(now)
+}
+
+// ── Data ─────────────────────────────────────────────
+async function load() {
+  try {
+    const res = await fetch('/api/todos', { cache: 'no-store' })
+    const data = await res.json()
+    state.todos = data.todos || []
+    state.notes = data.notes || { deals: {}, people: {} }
+    state.chats = data.chats || {}
+    state.myName = data.myName
+    render()
+  } catch {
+    $('#list').innerHTML = `<div class="error">Can’t reach WhatsApp Todo. Start it with 3-Start.bat (or Open-Dashboard.bat), then reload this page.</div>`
+  }
+}
+// Don't redraw while you're typing somewhere
+const busyTyping = () => ['TEXTAREA', 'INPUT', 'SELECT'].includes(document.activeElement?.tagName) && document.activeElement.id !== 'q' || state.editingNote || $('#meeting').open
+
+let undoTimer, lastChange
+async function setStatus(id, status, { quiet = false } = {}) {
+  const t = state.todos.find((x) => x.id === id)
+  if (!t) return
+  const before = t.status || 'open'
+  t.status = status
+  if (status !== 'open') t.doneAt = new Date().toISOString()
+  render()
+  try {
+    const res = await post(`/api/todos/${id}`, { status })
+    if (!res.ok) throw new Error()
+  } catch {
+    t.status = before
+    render()
+    return toast('Couldn’t save that change. Is WhatsApp Todo still running?')
+  }
+  if (!quiet) {
+    lastChange = { id, before }
+    toast(status === 'done' ? 'Marked as done.' : status === 'dismissed' ? 'Moved to “Removed”.' : 'Moved back to open.', true)
+  }
+}
+
+function toast(msg, withUndo = false) {
+  $('#toastMsg').textContent = msg
+  $('#undo').hidden = !withUndo
+  $('#toast').classList.add('show')
+  clearTimeout(undoTimer)
+  undoTimer = setTimeout(() => $('#toast').classList.remove('show'), 5000)
+}
+
+$('#undo').addEventListener('click', () => {
+  if (lastChange) setStatus(lastChange.id, lastChange.before, { quiet: true })
+  $('#toast').classList.remove('show')
+})
+
+// Clicks anywhere in the page: tick, remove, notes, open a deal/person row
+document.addEventListener('click', async (e) => {
+  const act = e.target.closest('button[data-act]')
+  if (act) return setStatus(act.closest('tr').dataset.id, act.dataset.act)
+
+  const noteBtn = e.target.closest('button[data-note]')
+  if (noteBtn) {
+    state.editingNote = noteBtn.dataset.note
+    render()
+    document.querySelector(`[data-note-input="${CSS.escape(state.editingNote)}"]`)?.focus()
+    return
+  }
+  if (e.target.closest('[data-note-cancel]')) {
+    state.editingNote = null
+    return render()
+  }
+  const save = e.target.closest('[data-note-save]')
+  if (save) {
+    const id = save.dataset.noteSave
+    const text = document.querySelector(`[data-note-input="${CSS.escape(id)}"]`).value
+    const res = await post(`/api/todos/${id}`, { note: text }).catch(() => null)
+    if (!res?.ok) return toast('Couldn’t save the note. Is WhatsApp Todo still running?')
+    const t = state.todos.find((x) => x.id === id)
+    if (t) t.note = text.trim() || null
+    state.editingNote = null
+    render()
+    return toast('Note saved.')
+  }
+  const rowLink = e.target.closest('tr[data-href]')
+  if (rowLink && !e.target.closest('a')) location.hash = rowLink.dataset.href
+})
+
+// Big notes on deal / person pages save themselves as you type
+let noteTimer
+document.addEventListener('input', (e) => {
+  if (e.target.id !== 'bigNote') return
+  clearTimeout(noteTimer)
+  $('#bigNoteSaved').textContent = 'Saving…'
+  const { kind, key } = e.target.dataset
+  const text = e.target.value
+  noteTimer = setTimeout(async () => {
+    const res = await post('/api/notes', { kind, key, text }).catch(() => null)
+    if (!res?.ok) return ($('#bigNoteSaved').textContent = 'Couldn’t save. Is WhatsApp Todo still running?')
+    state.notes = await res.json()
+    $('#bigNoteSaved').textContent = `Saved ${timeFmt(new Date())}`
+  }, 800)
+})
+
+document.querySelectorAll('.seg button').forEach((b) => b.addEventListener('click', () => {
+  state.status = b.dataset.status
+  state.person = state.chat = ''
+  document.querySelectorAll('.seg button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)))
+  render()
+}))
+$('#q').addEventListener('input', (e) => { state.q = e.target.value; render() })
+$('#person').addEventListener('change', (e) => { state.person = e.target.value; render() })
+$('#chat').addEventListener('change', (e) => { state.chat = e.target.value; render() })
+$('#hiOnly').addEventListener('change', (e) => { state.hiOnly = e.target.checked; render() })
+window.addEventListener('hashchange', () => { state.editingNote = null; render(); window.scrollTo(0, 0) })
+
+// CSV for Excel (BOM so Excel reads ₹ and Hindi text correctly)
+$('#export').addEventListener('click', () => {
+  const cols = [['Task', (t) => t.task], ['From', fromOf], ['Chat', (t) => t.chatName], ['Received', (t) => sentAtOf(t) ? new Date(sentAtOf(t)).toLocaleString('en-IN') : ''],
+    ['Deadline', (t) => t.due || ''], ['Priority', (t) => t.priority], ['Remarks', (t) => t.remarks || ''], ['My note', (t) => t.note || ''], ['Message', (t) => t.evidence || ''], ['Status', (t) => t.status || 'open']]
+  const cell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`
+  const csv = [cols.map(([h]) => cell(h)).join(','), ...visible().map((t) => cols.map(([, f]) => cell(f(t))).join(','))].join('\r\n')
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }))
+  a.download = `whatsapp-todos-${new Date().toISOString().slice(0, 10)}.csv`
+  a.click()
+})
+
+// ── Meeting notes ────────────────────────────────────
+const dlg = $('#meeting')
+$('#openMeeting').addEventListener('click', () => {
+  $('#mDate').value = new Date().toLocaleDateString('en-CA')
+  $('#mResult').textContent = ''
+  $('#mResult').className = 'result'
+  dlg.showModal()
+  $('#mTitle').focus()
+})
+$('#mCancel').addEventListener('click', () => dlg.close())
+$('#mSubmit').addEventListener('click', async () => {
+  const btn = $('#mSubmit')
+  const out = $('#mResult')
+  const text = $('#mText').value
+  if (text.trim().length < 20) {
+    out.className = 'result err'
+    return (out.textContent = 'Paste the meeting notes first.')
+  }
+  btn.disabled = true
+  btn.textContent = 'Reading the notes…'
+  out.className = 'result'
+  out.textContent = ''
+  try {
+    const res = await post('/api/meeting', { title: $('#mTitle').value, date: $('#mDate').value, text })
+    const data = await res.json()
+    if (!res.ok) throw new Error(data.error || 'Something went wrong.')
+    const parts = []
+    parts.push(data.added ? `Added ${data.added} task${data.added > 1 ? 's' : ''}` : 'No new tasks for you in these notes')
+    if (data.updated) parts.push(`updated ${data.updated} existing`)
+    out.textContent = parts.join(', ') + '.'
+    if (data.added) $('#mText').value = ''
+    await load()
+  } catch (e) {
+    out.className = 'result err'
+    out.textContent = e.message || 'Couldn’t reach WhatsApp Todo. Is it running?'
+  } finally {
+    btn.disabled = false
+    btn.textContent = 'Find my tasks'
+  }
+})
+
+load()
+setInterval(() => { if (!document.hidden && !busyTyping()) load() }, 15000)
+</script>
+</body>
+</html>
