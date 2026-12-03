@@ -1,6 +1,8 @@
 # whatsapp-todo
 
-Watches your work WhatsApp chats in real time and uses a free AI model running on your own laptop (Ollama) to pull out the things **you** need to do: requests made to you, promises you made ("will send by EOD"), and deadlines. Todos land in `TODOS.md`, and optionally in Todoist and as a push notification on your phone.
+**Why I built this:** I work in investment banking, and most of our deal work runs on WhatsApp, not email. Clients, seniors and counterparties drop quick asks into busy group chats: "can you send the updated model", "share the deck by EOD". Those small tasks are easy to miss, and missing one can have a big impact on a live deal. So I built a to-do list that builds itself from my chats and keeps itself up to date.
+
+whatsapp-todo watches your work WhatsApp chats in real time and uses an AI model (free and local with Ollama, or Gemini / Claude) to pull out the things **you** need to do: requests made to you, promises you made ("will send by EOD"), and deadlines. Todos show up on a local dashboard that refreshes itself every 15 seconds, and in `TODOS.md`, with optional Todoist sync and push notifications to your phone.
 
 It is **read-only**. It never sends messages, reacts, or marks anything as read, so your phone keeps showing chats as unread and you still get normal notifications.
 
